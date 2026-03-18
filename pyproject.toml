@@ -1,0 +1,22 @@
+[tool.poetry]
+name = "datascale"
+version = "0.1.0"
+description = "MVP SaaS-платформы складского учета (Streamlit) с SQLite + TinyDB"
+authors = ["DataScale Team <dev@datascale.local>"]
+readme = "README.md"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = ">=3.10,<4.0"
+streamlit = "^1.33.0"
+pandas = "^2.1.0"
+plotly = "^5.20.0"
+tinydb = "^4.8.0"
+
+[tool.poetry.group.dev.dependencies]
+ruff = "^0.6.0"
+
+[build-system]
+requires = ["poetry-core>=1.8.0"]
+build-backend = "poetry.core.masonry.api"
+

@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Poetry
+poetry.lock
+
+# Streamlit
+.streamlit/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# DataScale runtime artifacts (local DB/files)
+datascale.db
+nosql_logs.json
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Ruff / tooling caches
+.ruff_cache/
+
