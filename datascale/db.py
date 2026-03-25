@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import sqlite3
+import random
+import string
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -154,4 +156,113 @@ def compute_metrics(inv: pd.DataFrame) -> dict[str, Any]:
         "total_units": total_units,
         "avg_price": avg_price,
     }
+
+
+def is_inventory_empty(conn: sqlite3.Connection) -> bool:
+    row = conn.execute("SELECT COUNT(1) AS c FROM inventory").fetchone()
+    return row is None or int(row["c"]) == 0
+
+
+def seed_demo_data(conn: sqlite3.Connection, *, force: bool = False, n: int = 100) -> None:
+    """
+    Заполняет БД демо-данными для презентации.
+
+    - Идемпотентность: если товары уже есть и force=False — ничего не делаем.
+    - Демонстрирует Polyglot Persistence: записи в SQLite + документы логов в TinyDB.
+    """
+    init_sqlite(conn)
+
+    if not force and not is_inventory_empty(conn):
+        return
+
+    if force:
+        conn.execute("DELETE FROM inventory")
+        conn.commit()
+
+    def make_sku(prefix: str) -> str:
+        tail = "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
+        return f"{prefix}-{tail}"
+
+    adjectives = [
+        "Премиум",
+        "Классический",
+        "Компактный",
+        "Усиленный",
+        "Эконом",
+        "Профессиональный",
+        "Универсальный",
+        "Смарт",
+        "Эко",
+        "Стандарт",
+    ]
+    nouns = [
+        "Кофе",
+        "Чай",
+        "Сироп",
+        "Молоко",
+        "Сахар",
+        "Крышки",
+        "Стаканы",
+        "Салфетки",
+        "Топпинг",
+        "Термокружка",
+        "Фильтры",
+        "Ложки",
+        "Перчатки",
+        "Пакеты",
+        "Вода",
+        "Лента кассовая",
+        "Снэк",
+        "Шоколад",
+        "Печенье",
+        "Панини",
+        "Терминал оплаты",
+        "Сканер штрихкода",
+        "Принтер этикеток",
+        "Этикетки",
+        "Маркер",
+    ]
+    units = ["шт.", "уп.", "кг", "л", "мл", "г"]
+    prefixes = ["INV", "SKU", "PRD", "ITM", "DS"]
+
+    demo_items: list[dict[str, Any]] = []
+    used_skus: set[str] = set()
+    target = max(1, int(n))
+
+    while len(demo_items) < target:
+        noun = random.choice(nouns)
+        adj = random.choice(adjectives)
+        unit = random.choice(units)
+        amount = random.choice([50, 100, 200, 250, 300, 500, 750, 1000, 1500])
+        name = f"{noun} {adj} {amount}{unit}"
+        prefix = random.choice(prefixes)
+        sku = make_sku(prefix)
+        if sku in used_skus:
+            continue
+        used_skus.add(sku)
+
+        quantity = random.randint(0, 40)
+        price = round(random.uniform(25.0, 19999.0), 2)
+        demo_items.append({"name": name, "sku": sku, "quantity": quantity, "price": price})
+
+    # Заполняем SQLite и пишем CREATE-логи в TinyDB.
+    for item in demo_items:
+        try:
+            create_item(conn, **item)
+        except sqlite3.IntegrityError:
+            # Если пользователь вручную уже добавлял эти SKU — просто пропускаем.
+            continue
+
+    # Несколько UPDATE для демонстрации истории изменений.
+    rows = conn.execute("SELECT id, sku, quantity FROM inventory ORDER BY id ASC").fetchall()
+    sku_to_id = {str(r["sku"]): int(r["id"]) for r in rows}
+    sku_to_qty = {str(r["sku"]): int(r["quantity"]) for r in rows}
+
+    if sku_to_id:
+        sample_skus = random.sample(list(sku_to_id.keys()), k=min(12, len(sku_to_id)))
+        for sku in sample_skus:
+            current = sku_to_qty[sku]
+            delta = random.choice([-5, -2, -1, +1, +2, +5, +10])
+            new_q = max(0, current + int(delta))
+            update_quantity(conn, item_id=sku_to_id[sku], new_quantity=new_q)
 

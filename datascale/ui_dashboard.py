@@ -1,5 +1,6 @@
 import plotly.express as px
 import streamlit as st
+import pandas as pd
 
 from .db import compute_metrics, fetch_inventory
 from .utils import format_rub
@@ -47,10 +48,9 @@ def dashboard_page(conn) -> None:
             rest = df_sorted.iloc[top_n:].assign(name="Остальные").groupby("name")[
                 "total"
             ].sum().reset_index()
-            chart_df = (
-                top[["name", "total"]]
-                .reset_index(drop=True)
-                .append(rest, ignore_index=True)
+            chart_df = pd.concat(
+                [top[["name", "total"]].reset_index(drop=True), rest],
+                ignore_index=True,
             )
         else:
             chart_df = df_sorted[["name", "total"]]

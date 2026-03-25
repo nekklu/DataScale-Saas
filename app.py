@@ -17,6 +17,20 @@ def main() -> None:
 
     with st.sidebar:
         st.markdown("### Навигация")
+        st.markdown("---")
+        st.markdown("### Демо-данные")
+        from datascale.db import seed_demo_data
+
+        demo_n = st.number_input("Количество товаров", min_value=1, max_value=500, value=100, step=10)
+        demo_force = st.checkbox("Перезаписать (очистить текущие товары)", value=False)
+        if st.button("Сгенерировать демо-данные"):
+            seed_demo_data(conn, force=bool(demo_force), n=int(demo_n))
+            if demo_force:
+                st.success("Демо-данные сгенерированы (склад перезаписан).")
+            else:
+                st.success("Демо-данные добавлены (если склад был пуст).")
+            st.rerun()
+
         section = st.radio(
             "Раздел",
             options=[
